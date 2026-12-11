@@ -3,7 +3,6 @@
 	"extends": [
 		"github>UnstoppableMango/renovate-config",
 		"github>UnstoppableMango/renovate-config:nix",
-		"schedule:monthly",
 		":approveMajorUpdates",
 		"github>UnstoppableMango/renovate-config:release-please"
 	],
