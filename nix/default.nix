@@ -4,11 +4,24 @@
   lib,
   version,
 }:
+let
+  goFiles = lib.fileset.fileFilter (f: f.hasExt "go" && !lib.hasSuffix "_test.go" f.name);
+in
 buildGoApplication {
   pname = "cloudflare-operator";
   inherit version;
 
-  src = lib.cleanSource ../.;
+  # Only what the build reads, so docs, chart and workflow changes reuse it.
+  src = lib.fileset.toSource {
+    root = ../.;
+    fileset = lib.fileset.unions [
+      ../go.mod
+      ../go.sum
+      (goFiles ../api)
+      (goFiles ../cmd)
+      (goFiles ../internal)
+    ];
+  };
   modules = ../gomod2nix.toml;
 
   env.KUBEBUILDER_ASSETS = "${envtest-assets}";
