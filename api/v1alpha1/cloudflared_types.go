@@ -103,7 +103,7 @@ type CloudflaredSpec struct {
 
 	// Template allows customizing the PodTemplateSpec used by the resource specified in Kind.
 	// To customize the cloudflared container, add a container named `cloudflared` to containers.
-	// Currently, the only supported `cloudflared` customization is `image`.
+	// Its `image`, `resources` and `volumeMounts` are applied; every other field is ignored.
 	//
 	// +optional
 	Template *corev1.PodTemplateSpec `json:"template,omitempty"`

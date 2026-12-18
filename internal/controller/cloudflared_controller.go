@@ -496,6 +496,9 @@ func (tunnel) applyCustomizations(base, custom *corev1.Container) {
 	if len(custom.Image) > 0 {
 		base.Image = custom.Image
 	}
+	if custom.Resources.Requests != nil || custom.Resources.Limits != nil {
+		base.Resources = custom.Resources
+	}
 	// A custom mount at a path the operator already mounts, such as the config
 	// from valueFrom, is dropped: the API server rejects duplicate mount paths.
 	taken := map[string]bool{}
