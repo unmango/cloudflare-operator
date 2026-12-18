@@ -27,6 +27,7 @@ import (
 	"github.com/cloudflare/cloudflare-go/v7/zero_trust"
 	"github.com/unmango/cloudflare-operator/internal/testing"
 	"go.uber.org/mock/gomock"
+	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/utils/ptr"
@@ -291,6 +292,34 @@ var _ = Describe("Cloudflared Controller", func() {
 						HaveKeyWithValue("app.kubernetes.io/managed-by", "CloudflaredController"),
 						HaveKeyWithValue("app.kubernetes.io/version", "0.0.69"),
 					))
+				})
+			})
+
+			Context("and cloudflared's resources are set", func() {
+				resources := corev1.ResourceRequirements{
+					Requests: corev1.ResourceList{
+						corev1.ResourceCPU:    resource.MustParse("10m"),
+						corev1.ResourceMemory: resource.MustParse("64Mi"),
+					},
+					Limits: corev1.ResourceList{
+						corev1.ResourceMemory: resource.MustParse("128Mi"),
+					},
+				}
+
+				BeforeEach(func() {
+					cloudflared.Spec.Template.Spec.Containers = []corev1.Container{{
+						Name:      cloudflaredContainerName,
+						Resources: resources,
+					}}
+					Expect(k8sClient.Create(ctx, cloudflared)).To(Succeed())
+					reconcileOnce()
+				})
+
+				It("should give cloudflared those resources", func() {
+					container := containerNamed(daemonSet().Spec.Template, cloudflaredContainerName)
+					Expect(container.Resources.Requests).To(HaveKeyWithValue(corev1.ResourceCPU, resources.Requests[corev1.ResourceCPU]))
+					Expect(container.Resources.Requests).To(HaveKeyWithValue(corev1.ResourceMemory, resources.Requests[corev1.ResourceMemory]))
+					Expect(container.Resources.Limits).To(HaveKeyWithValue(corev1.ResourceMemory, resources.Limits[corev1.ResourceMemory]))
 				})
 			})
 
