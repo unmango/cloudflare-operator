@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/unmango/cloudflare-operator/compare/v0.9.0...v0.10.0) (2026-12-25)
+
+
+### Features
+
+* **cloudflared:** apply resources from the cloudflared container template ([#306](https://github.com/unmango/cloudflare-operator/issues/306)) ([fe3a40d](https://github.com/unmango/cloudflare-operator/commit/fe3a40d257c5d8e159df4dd2b3f59da11b458c5c))
+
 ## [0.9.0](https://github.com/unmango/cloudflare-operator/compare/v0.8.0...v0.9.0) (2026-10-23)
 
 
