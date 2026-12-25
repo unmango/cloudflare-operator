@@ -283,6 +283,26 @@ var _ = Describe("Gateway Controller", func() {
 			Expect(condition(string(gatewayv1.GatewayConditionProgrammed)).LastTransitionTime).To(Equal(before))
 		})
 
+		It("should keep conditions other controllers set", func() {
+			reconcileOnce()
+			foreign := metav1.Condition{
+				Type:               "example.com/Foreign",
+				Status:             metav1.ConditionTrue,
+				Reason:             "Seeded",
+				LastTransitionTime: metav1.Now(),
+			}
+			current := observed()
+			current.Status.Conditions = append(current.Status.Conditions, foreign)
+			current.Status.Listeners[0].Conditions = append(current.Status.Listeners[0].Conditions, foreign)
+			Expect(k8sClient.Status().Update(ctx, current)).To(Succeed())
+			before := condition(foreign.Type)
+
+			reconcileOnce()
+
+			Expect(condition(foreign.Type)).To(Equal(before))
+			Expect(listenerCondition(gatewayv1.ListenerConditionType(foreign.Type))).To(Equal(before))
+		})
+
 		It("should follow listener changes on the Service", func() {
 			reconcileOnce()
 
