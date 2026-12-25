@@ -257,10 +257,8 @@ func (r *CloudflaredReconciler) createApp(ctx context.Context, cloudflared *cfv1
 
 func (r *CloudflaredReconciler) createDaemonSet(cloudflared *cfv1alpha1.Cloudflared, podTemplate corev1.PodTemplateSpec) *appsv1.DaemonSet {
 	return &appsv1.DaemonSet{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      cloudflared.Name,
-			Namespace: cloudflared.Namespace,
-		},
+		Name:      cloudflared.Name,
+		Namespace: cloudflared.Namespace,
 		Spec: appsv1.DaemonSetSpec{
 			Selector: &metav1.LabelSelector{
 				MatchLabels: podTemplate.Labels,
@@ -272,10 +270,8 @@ func (r *CloudflaredReconciler) createDaemonSet(cloudflared *cfv1alpha1.Cloudfla
 
 func (r *CloudflaredReconciler) createDeployment(cloudflared *cfv1alpha1.Cloudflared, podTemplate corev1.PodTemplateSpec) *appsv1.Deployment {
 	return &appsv1.Deployment{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      cloudflared.Name,
-			Namespace: cloudflared.Namespace,
-		},
+		Name:      cloudflared.Name,
+		Namespace: cloudflared.Namespace,
 		Spec: appsv1.DeploymentSpec{
 			Replicas: cloudflared.Spec.Replicas,
 			Selector: &metav1.LabelSelector{
@@ -391,30 +387,24 @@ func (tunnel tunnel) podTemplateSpec(cloudflared *cfv1alpha1.Cloudflared) corev1
 		if ref := config.ValueFrom.SecretKeyRef; ref != nil {
 			template.Spec.Volumes = append(template.Spec.Volumes, corev1.Volume{
 				Name: configVolumeName,
-				VolumeSource: corev1.VolumeSource{
-					Secret: &corev1.SecretVolumeSource{
-						SecretName: ref.Name,
-						Items: []corev1.KeyToPath{{
-							Key:  ref.Key,
-							Path: "config.yml",
-						}},
-					},
+				Secret: &corev1.SecretVolumeSource{
+					SecretName: ref.Name,
+					Items: []corev1.KeyToPath{{
+						Key:  ref.Key,
+						Path: "config.yml",
+					}},
 				},
 			})
 		}
 		if ref := config.ValueFrom.ConfigMapKeyRef; ref != nil {
 			template.Spec.Volumes = append(template.Spec.Volumes, corev1.Volume{
 				Name: configVolumeName,
-				VolumeSource: corev1.VolumeSource{
-					ConfigMap: &corev1.ConfigMapVolumeSource{
-						LocalObjectReference: corev1.LocalObjectReference{
-							Name: ref.Name,
-						},
-						Items: []corev1.KeyToPath{{
-							Key:  ref.Key,
-							Path: "config.yml",
-						}},
-					},
+				ConfigMap: &corev1.ConfigMapVolumeSource{
+					Name: ref.Name,
+					Items: []corev1.KeyToPath{{
+						Key:  ref.Key,
+						Path: "config.yml",
+					}},
 				},
 			})
 		}
@@ -454,12 +444,10 @@ func (tunnel tunnel) podTemplateSpec(cloudflared *cfv1alpha1.Cloudflared) corev1
 		Args: args,
 		Env:  env,
 		LivenessProbe: &corev1.Probe{
-			ProbeHandler: corev1.ProbeHandler{
-				HTTPGet: &corev1.HTTPGetAction{
-					Port:   intstr.FromInt32(defaultMetricsPort),
-					Path:   "/ready",
-					Scheme: "HTTP",
-				},
+			HTTPGet: &corev1.HTTPGetAction{
+				Port:   intstr.FromInt32(defaultMetricsPort),
+				Path:   "/ready",
+				Scheme: "HTTP",
 			},
 			InitialDelaySeconds: 10,
 			PeriodSeconds:       10,

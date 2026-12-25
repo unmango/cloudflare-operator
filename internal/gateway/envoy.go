@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 
+	"k8s.io/apimachinery/pkg/api/validate/content"
 	"k8s.io/apimachinery/pkg/util/validation"
 	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
 )
@@ -84,7 +85,7 @@ func SelectorLabels(gw *gatewayv1.Gateway) map[string]string {
 // in a label value.
 func Labels(gw *gatewayv1.Gateway) map[string]string {
 	labels := SelectorLabels(gw)
-	if len(validation.IsValidLabelValue(gw.Name)) == 0 {
+	if len(content.IsLabelValue(gw.Name)) == 0 {
 		labels[LabelGatewayName] = gw.Name
 	}
 

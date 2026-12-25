@@ -111,12 +111,9 @@ func (s *gatewayStatus) apply(gw *gatewayv1.Gateway) {
 		}
 
 		conditions := previous[l.Name]
-		types := map[string]bool{}
 		for _, c := range desired {
-			types[c.Type] = true
 			set(&conditions, c)
 		}
-		conditions = removeConditionsExcept(conditions, types)
 
 		statuses = append(statuses, gatewayv1.ListenerStatus{
 			Name:           l.Name,

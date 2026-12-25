@@ -183,10 +183,10 @@ func (r *CloudflareTunnelReconciler) reconcileDns(ctx context.Context, tunnel *c
 	result := tunnelDns{}
 	for _, host := range slices.Sorted(maps.Keys(desired)) {
 		settings := desired[host]
-		record := &cfv1alpha1.DnsRecord{ObjectMeta: metav1.ObjectMeta{
+		record := &cfv1alpha1.DnsRecord{
 			Name:      dnsRecordName(tunnel, host),
 			Namespace: tunnel.Namespace,
-		}}
+		}
 
 		_, err := controllerutil.CreateOrUpdate(ctx, r.Client, record, func() error {
 			if record.ResourceVersion != "" && !metav1.IsControlledBy(record, tunnel) {
@@ -195,13 +195,13 @@ func (r *CloudflareTunnelReconciler) reconcileDns(ctx context.Context, tunnel *c
 
 			record.Spec = cfv1alpha1.DnsRecordSpec{
 				ZoneId: settings.ZoneId,
-				Record: cfv1alpha1.Record{CNAMERecord: &cfv1alpha1.CNAMERecord{
+				CNAMERecord: &cfv1alpha1.CNAMERecord{
 					Name:      host,
 					TunnelRef: &cfv1alpha1.DnsRecordTunnelReference{Name: tunnel.Name},
 					Proxied:   settings.Proxied,
 					Ttl:       settings.Ttl,
 					Type:      "CNAME",
-				}},
+				},
 			}
 			return controllerutil.SetControllerReference(tunnel, record, r.Scheme)
 		})

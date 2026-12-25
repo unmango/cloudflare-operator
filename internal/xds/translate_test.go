@@ -41,8 +41,8 @@ func httpListener(name string, port gatewayv1.PortNumber, hostname string) gatew
 
 func testGateway(ls ...gatewayv1.Listener) *gatewayv1.Gateway {
 	return &gatewayv1.Gateway{
-		ObjectMeta: metav1.ObjectMeta{Name: "gw", Namespace: testNamespace},
-		Spec:       gatewayv1.GatewaySpec{Listeners: ls},
+		Name: "gw", Namespace: testNamespace,
+		Spec: gatewayv1.GatewaySpec{Listeners: ls},
 	}
 }
 
@@ -88,10 +88,10 @@ func withRule(rule gatewayv1.HTTPRouteRule) routeOption {
 // backendRef refers to port 8080 of the named Service.
 func backendRef(name string, weight int32) gatewayv1.HTTPBackendRef {
 	p := gatewayv1.PortNumber(8080)
-	return gatewayv1.HTTPBackendRef{BackendRef: gatewayv1.BackendRef{
-		BackendObjectReference: gatewayv1.BackendObjectReference{Name: gatewayv1.ObjectName(name), Port: &p},
-		Weight:                 &weight,
-	}}
+	return gatewayv1.HTTPBackendRef{
+		Name: gatewayv1.ObjectName(name), Port: &p,
+		Weight: &weight,
+	}
 }
 
 func prefix(path string) gatewayv1.HTTPRouteMatch {
@@ -104,7 +104,7 @@ func exact(path string) gatewayv1.HTTPRouteMatch {
 
 func httpRoute(name string, created time.Time, opts ...routeOption) gateway.Route {
 	r := &gatewayv1.HTTPRoute{
-		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace, CreationTimestamp: metav1.NewTime(created)},
+		Name: name, Namespace: testNamespace, CreationTimestamp: metav1.NewTime(created),
 		Spec: gatewayv1.HTTPRouteSpec{
 			CommonRouteSpec: gatewayv1.CommonRouteSpec{ParentRefs: []gatewayv1.ParentReference{{Name: "gw"}}},
 		},
@@ -477,8 +477,8 @@ func l4Listener(name string, port gatewayv1.PortNumber, protocol gatewayv1.Proto
 func withSecondBackend(refs *gateway.References, ip string, port int32) *gateway.References {
 	key := ktypes.NamespacedName{Namespace: testNamespace, Name: "backend2"}
 	refs.Services[key] = &corev1.Service{
-		ObjectMeta: metav1.ObjectMeta{Name: key.Name, Namespace: key.Namespace},
-		Spec:       corev1.ServiceSpec{Ports: []corev1.ServicePort{{Name: "http", Port: 8080}}},
+		Name: key.Name, Namespace: key.Namespace,
+		Spec: corev1.ServiceSpec{Ports: []corev1.ServicePort{{Name: "http", Port: 8080}}},
 	}
 	refs.Endpoints[key] = []discoveryv1.EndpointSlice{{
 		AddressType: discoveryv1.AddressTypeIPv4,

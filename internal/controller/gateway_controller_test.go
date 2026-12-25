@@ -143,14 +143,14 @@ var _ = Describe("Gateway Controller", func() {
 		key = types.NamespacedName{Name: gwName, Namespace: testNamespace}
 
 		config = &cfv1alpha1.CloudflareGatewayConfig{
-			ObjectMeta: metav1.ObjectMeta{Name: "gateway-test-params", Namespace: testNamespace},
+			Name: "gateway-test-params", Namespace: testNamespace,
 			Spec: cfv1alpha1.CloudflareGatewayConfigSpec{
 				TunnelRef: &cfv1alpha1.CloudflareGatewayTunnelReference{Name: "shared", Namespace: testNamespace},
 			},
 		}
 		ns := gatewayv1.Namespace(testNamespace)
 		class = &gatewayv1.GatewayClass{
-			ObjectMeta: metav1.ObjectMeta{Name: className},
+			Name: className,
 			Spec: gatewayv1.GatewayClassSpec{
 				ControllerName: gateway.ControllerName,
 				ParametersRef: &gatewayv1.ParametersReference{
@@ -162,7 +162,7 @@ var _ = Describe("Gateway Controller", func() {
 			},
 		}
 		gw = &gatewayv1.Gateway{
-			ObjectMeta: metav1.ObjectMeta{Name: gwName, Namespace: testNamespace},
+			Name: gwName, Namespace: testNamespace,
 			Spec: gatewayv1.GatewaySpec{
 				GatewayClassName: className,
 				Listeners: []gatewayv1.Listener{{
@@ -283,6 +283,26 @@ var _ = Describe("Gateway Controller", func() {
 			Expect(condition(string(gatewayv1.GatewayConditionProgrammed)).LastTransitionTime).To(Equal(before))
 		})
 
+		It("should keep conditions other controllers set", func() {
+			reconcileOnce()
+			foreign := metav1.Condition{
+				Type:               "example.com/Foreign",
+				Status:             metav1.ConditionTrue,
+				Reason:             "Seeded",
+				LastTransitionTime: metav1.Now(),
+			}
+			current := observed()
+			current.Status.Conditions = append(current.Status.Conditions, foreign)
+			current.Status.Listeners[0].Conditions = append(current.Status.Listeners[0].Conditions, foreign)
+			Expect(k8sClient.Status().Update(ctx, current)).To(Succeed())
+			before := condition(foreign.Type)
+
+			reconcileOnce()
+
+			Expect(condition(foreign.Type)).To(Equal(before))
+			Expect(listenerCondition(gatewayv1.ListenerConditionType(foreign.Type))).To(Equal(before))
+		})
+
 		It("should follow listener changes on the Service", func() {
 			reconcileOnce()
 
@@ -398,7 +418,7 @@ var _ = Describe("Gateway Controller", func() {
 			createAll()
 			labels := map[string]string{"app": "someone-else"}
 			Expect(k8sClient.Create(ctx, &appsv1.Deployment{
-				ObjectMeta: metav1.ObjectMeta{Name: envoyKey.Name, Namespace: envoyKey.Namespace},
+				Name: envoyKey.Name, Namespace: envoyKey.Namespace,
 				Spec: appsv1.DeploymentSpec{
 					Selector: &metav1.LabelSelector{MatchLabels: labels},
 					Template: corev1.PodTemplateSpec{
@@ -623,8 +643,8 @@ var _ = Describe("Gateway Controller", func() {
 			}
 			createAll()
 			Expect(k8sClient.Create(ctx, &cfv1alpha1.CloudflareTunnel{
-				ObjectMeta: metav1.ObjectMeta{Name: gwName, Namespace: testNamespace},
-				Spec:       cfv1alpha1.CloudflareTunnelSpec{AccountId: "someone-else"},
+				Name: gwName, Namespace: testNamespace,
+				Spec: cfv1alpha1.CloudflareTunnelSpec{AccountId: "someone-else"},
 			})).To(Succeed())
 		})
 
@@ -666,18 +686,16 @@ var _ = Describe("Gateway Controller", func() {
 		httpRoute := func(name string, section *gatewayv1.SectionName, backend string) *gatewayv1.HTTPRoute {
 			port := gatewayv1.PortNumber(8080)
 			return &gatewayv1.HTTPRoute{
-				ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: testNamespace},
+				Name: name, Namespace: testNamespace,
 				Spec: gatewayv1.HTTPRouteSpec{
 					CommonRouteSpec: gatewayv1.CommonRouteSpec{
 						ParentRefs: []gatewayv1.ParentReference{{Name: gwName, SectionName: section}},
 					},
 					Rules: []gatewayv1.HTTPRouteRule{{
-						BackendRefs: []gatewayv1.HTTPBackendRef{{BackendRef: gatewayv1.BackendRef{
-							BackendObjectReference: gatewayv1.BackendObjectReference{
-								Name: gatewayv1.ObjectName(backend),
-								Port: &port,
-							},
-						}}},
+						BackendRefs: []gatewayv1.HTTPBackendRef{{
+							Name: gatewayv1.ObjectName(backend),
+							Port: &port,
+						}},
 					}},
 				},
 			}
@@ -701,8 +719,8 @@ var _ = Describe("Gateway Controller", func() {
 			createAll()
 
 			Expect(k8sClient.Create(ctx, &corev1.Service{
-				ObjectMeta: metav1.ObjectMeta{Name: backendKey.Name, Namespace: backendKey.Namespace},
-				Spec:       corev1.ServiceSpec{Ports: []corev1.ServicePort{{Port: 8080}}},
+				Name: backendKey.Name, Namespace: backendKey.Namespace,
+				Spec: corev1.ServiceSpec{Ports: []corev1.ServicePort{{Port: 8080}}},
 			})).To(Succeed())
 
 			app = httpRoute("app", nil, "backend")
@@ -821,11 +839,11 @@ var _ = Describe("Gateway Controller", func() {
 
 			port := gatewayv1.PortNumber(5353)
 			tcp = &gatewayv1.TCPRoute{
-				ObjectMeta: metav1.ObjectMeta{Name: "dns", Namespace: testNamespace},
+				Name: "dns", Namespace: testNamespace,
 				Spec: gatewayv1.TCPRouteSpec{
 					CommonRouteSpec: gatewayv1.CommonRouteSpec{ParentRefs: []gatewayv1.ParentReference{{Name: gwName}}},
 					Rules: []gatewayv1.TCPRouteRule{{BackendRefs: []gatewayv1.BackendRef{{
-						BackendObjectReference: gatewayv1.BackendObjectReference{Name: "dns", Port: &port},
+						Name: "dns", Port: &port,
 					}}}},
 				},
 			}
@@ -940,9 +958,9 @@ var _ = Describe("Gateway Controller", func() {
 			access := startAccess(testNamespace)
 			certPEM, keyPEM := selfSignedCertificate("secure.example.com")
 			Expect(k8sClient.Create(ctx, &corev1.Secret{
-				ObjectMeta: metav1.ObjectMeta{Name: secretKey.Name, Namespace: secretKey.Namespace},
-				Type:       corev1.SecretTypeTLS,
-				Data:       map[string][]byte{corev1.TLSCertKey: certPEM, corev1.TLSPrivateKeyKey: keyPEM},
+				Name: secretKey.Name, Namespace: secretKey.Namespace,
+				Type: corev1.SecretTypeTLS,
+				Data: map[string][]byte{corev1.TLSCertKey: certPEM, corev1.TLSPrivateKeyKey: keyPEM},
 			})).To(Succeed())
 			Eventually(func() error {
 				_, err := access.Get(ctx, secretKey)

@@ -7,7 +7,6 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/sets"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -28,7 +27,7 @@ const SecretAccessLabel = "cloudflare.unmango.dev/gateway-tls-secrets"
 
 // secretAccessRequest is the one request the Secret access controllers
 // reconcile: the namespaces they act on depend on every Gateway at once.
-var secretAccessRequest = reconcile.Request{NamespacedName: types.NamespacedName{Name: "gateway-tls-secrets"}}
+var secretAccessRequest = reconcile.Request{Name: "gateway-tls-secrets"}
 
 // GatewaySecretWatchReconciler points Access at the namespaces Gateways may
 // take listener certificates from: the namespace of each Gateway of a class
@@ -116,7 +115,7 @@ func (r *GatewaySecretAccessReconciler) Reconcile(ctx context.Context, _ ctrl.Re
 // bind creates or updates the RoleBinding granting access to Secrets in ns.
 func (r *GatewaySecretAccessReconciler) bind(ctx context.Context, ns string) error {
 	binding := &rbacv1.RoleBinding{
-		ObjectMeta: metav1.ObjectMeta{Name: r.Role.Name, Namespace: ns},
+		Name: r.Role.Name, Namespace: ns,
 	}
 	roleRef := rbacv1.RoleRef{APIGroup: rbacv1.GroupName, Kind: "ClusterRole", Name: r.Role.Name}
 
@@ -129,7 +128,7 @@ func (r *GatewaySecretAccessReconciler) bind(ctx context.Context, ns string) err
 		if err := r.Delete(ctx, binding); client.IgnoreNotFound(err) != nil {
 			return err
 		}
-		binding = &rbacv1.RoleBinding{ObjectMeta: metav1.ObjectMeta{Name: r.Role.Name, Namespace: ns}}
+		binding = &rbacv1.RoleBinding{Name: r.Role.Name, Namespace: ns}
 		err = apierrors.NewNotFound(rbacv1.Resource("rolebindings"), r.Role.Name)
 	}
 	if client.IgnoreNotFound(err) != nil {
