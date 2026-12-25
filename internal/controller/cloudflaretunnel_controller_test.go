@@ -37,7 +37,6 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
@@ -133,10 +132,8 @@ var _ = Describe("CloudflareTunnel Controller", func() {
 				AnyTimes()
 
 			cloudflaretunnel = &cfv1alpha1.CloudflareTunnel{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      resourceName,
-					Namespace: testNamespace,
-				},
+				Name:      resourceName,
+				Namespace: testNamespace,
 				Spec: cfv1alpha1.CloudflareTunnelSpec{
 					Name:         resourceName,
 					AccountId:    accountId,
@@ -259,18 +256,16 @@ var _ = Describe("CloudflareTunnel Controller", func() {
 			Context("and a tunnel secret is read from a Secret", func() {
 				BeforeEach(func() {
 					Expect(k8sClient.Create(ctx, &corev1.Secret{
-						ObjectMeta: metav1.ObjectMeta{
-							Name:      secretName,
-							Namespace: testNamespace,
-						},
-						Data: map[string][]byte{testSecretKey: []byte(tunnelSecret)},
+						Name:      secretName,
+						Namespace: testNamespace,
+						Data:      map[string][]byte{testSecretKey: []byte(tunnelSecret)},
 					})).To(Succeed())
 
 					cloudflaretunnel.Spec.TunnelSecret = &cfv1alpha1.CloudflareTunnelSecret{
 						ValueFrom: &cfv1alpha1.CloudflareTunnelSecretReference{
 							SecretKeyRef: &corev1.SecretKeySelector{
-								LocalObjectReference: corev1.LocalObjectReference{Name: secretName},
-								Key:                  testSecretKey,
+								Name: secretName,
+								Key:  testSecretKey,
 							},
 						},
 					}
@@ -299,8 +294,8 @@ var _ = Describe("CloudflareTunnel Controller", func() {
 					cloudflaretunnel.Spec.TunnelSecret = &cfv1alpha1.CloudflareTunnelSecret{
 						ValueFrom: &cfv1alpha1.CloudflareTunnelSecretReference{
 							SecretKeyRef: &corev1.SecretKeySelector{
-								LocalObjectReference: corev1.LocalObjectReference{Name: "does-not-exist"},
-								Key:                  testSecretKey,
+								Name: "does-not-exist",
+								Key:  testSecretKey,
 							},
 						},
 					}
@@ -343,12 +338,12 @@ var _ = Describe("CloudflareTunnel Controller", func() {
 					cloudflaretunnel.Spec.TunnelSecret = &cfv1alpha1.CloudflareTunnelSecret{
 						ValueFrom: &cfv1alpha1.CloudflareTunnelSecretReference{
 							SecretKeyRef: &corev1.SecretKeySelector{
-								LocalObjectReference: corev1.LocalObjectReference{Name: secretName},
-								Key:                  testSecretKey,
+								Name: secretName,
+								Key:  testSecretKey,
 							},
 							ConfigMapKeyRef: &corev1.ConfigMapKeySelector{
-								LocalObjectReference: corev1.LocalObjectReference{Name: secretName},
-								Key:                  testSecretKey,
+								Name: secretName,
+								Key:  testSecretKey,
 							},
 						},
 					}
@@ -513,7 +508,7 @@ var _ = Describe("CloudflareTunnel Controller", func() {
 				}
 
 				Expect(k8sClient.Create(ctx, cloudflaretunnel)).To(Succeed())
-				cloudflaretunnel.Status.Id = ptr.To(tunnelId)
+				cloudflaretunnel.Status.Id = new(tunnelId)
 				Expect(k8sClient.Status().Update(ctx, cloudflaretunnel)).To(Succeed())
 			})
 
@@ -540,7 +535,7 @@ var _ = Describe("CloudflareTunnel Controller", func() {
 				It("should update the status from the observed tunnel", func() {
 					status := observed().Status
 					Expect(status.AccountTag).To(Equal(accountTag))
-					Expect(status.Id).To(Equal(ptr.To(tunnelId)))
+					Expect(status.Id).To(Equal(new(tunnelId)))
 				})
 
 				It("should add a finalizer", func() {
@@ -957,7 +952,7 @@ var _ = Describe("CloudflareTunnel Controller", func() {
 					for _, host := range []string{webHost, apiHost} {
 						web := record(host)
 						web.Status.Id = new("record-" + host)
-						web.Status.Content = ptr.To(tunnelId + ".cfargotunnel.com")
+						web.Status.Content = new(tunnelId + ".cfargotunnel.com")
 						Expect(k8sClient.Status().Update(ctx, web)).To(Succeed())
 					}
 
@@ -1051,10 +1046,8 @@ var _ = Describe("CloudflareTunnel Controller", func() {
 
 				It("should leave alone a record it does not own", func() {
 					Expect(k8sClient.Create(ctx, &cfv1alpha1.DnsRecord{
-						ObjectMeta: metav1.ObjectMeta{
-							Name:      dnsRecordName(cloudflaretunnel, webHost),
-							Namespace: testNamespace,
-						},
+						Name:      dnsRecordName(cloudflaretunnel, webHost),
+						Namespace: testNamespace,
 						Spec: cfv1alpha1.DnsRecordSpec{
 							ZoneId: testZoneId,
 							Record: cfv1alpha1.Record{CNAMERecord: &cfv1alpha1.CNAMERecord{
@@ -1108,9 +1101,7 @@ var _ = Describe("CloudflareTunnel Controller", func() {
 								MatchLabels: map[string]string{labelKey: "selected"},
 							},
 							Template: &cfv1alpha1.CloudflaredTemplateSpec{
-								ObjectMeta: metav1.ObjectMeta{
-									Labels: map[string]string{labelKey: "something-else"},
-								},
+								Labels: map[string]string{labelKey: "something-else"},
 							},
 						})
 
@@ -1130,9 +1121,7 @@ var _ = Describe("CloudflareTunnel Controller", func() {
 								}},
 							},
 							Template: &cfv1alpha1.CloudflaredTemplateSpec{
-								ObjectMeta: metav1.ObjectMeta{
-									Labels: map[string]string{labelKey: "selected"},
-								},
+								Labels: map[string]string{labelKey: "selected"},
 							},
 						})
 

@@ -82,7 +82,7 @@ var _ = Describe("GatewayClass Controller", func() {
 		key = types.NamespacedName{Name: className}
 
 		config = &cfv1alpha1.CloudflareGatewayConfig{
-			ObjectMeta: metav1.ObjectMeta{Name: "params", Namespace: testNamespace},
+			Name: "params", Namespace: testNamespace,
 			Spec: cfv1alpha1.CloudflareGatewayConfigSpec{
 				TunnelRef: &cfv1alpha1.CloudflareGatewayTunnelReference{
 					Name:      "some-tunnel",
@@ -91,7 +91,7 @@ var _ = Describe("GatewayClass Controller", func() {
 			},
 		}
 		class = &gatewayv1.GatewayClass{
-			ObjectMeta: metav1.ObjectMeta{Name: className},
+			Name: className,
 			Spec: gatewayv1.GatewayClassSpec{
 				ControllerName: gateway.ControllerName,
 				ParametersRef:  parametersRef(gateway.ParametersGroup, gateway.ParametersKind, config.Name, &config.Namespace),
@@ -192,7 +192,7 @@ var _ = Describe("GatewayClass Controller", func() {
 			reconcileOnce()
 
 			gw = &gatewayv1.Gateway{
-				ObjectMeta: metav1.ObjectMeta{Name: "holder", Namespace: testNamespace},
+				Name: "holder", Namespace: testNamespace,
 				Spec: gatewayv1.GatewaySpec{
 					GatewayClassName: className,
 					Listeners: []gatewayv1.Listener{{

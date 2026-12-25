@@ -105,10 +105,8 @@ var _ = Describe("Cloudflared Controller", func() {
 			cfmock = testing.NewMockClient(gomock.NewController(GinkgoT()))
 
 			cloudflared = &cfv1alpha1.Cloudflared{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      resourceName,
-					Namespace: testNamespace,
-				},
+				Name:      resourceName,
+				Namespace: testNamespace,
 			}
 		})
 
@@ -137,7 +135,7 @@ var _ = Describe("Cloudflared Controller", func() {
 			})
 
 			It("should update the Cloudflared status", func() {
-				Expect(observed().Status.Kind).To(Equal(ptr.To(cfv1alpha1.DaemonSetCloudflaredKind)))
+				Expect(observed().Status.Kind).To(Equal(new(cfv1alpha1.DaemonSetCloudflaredKind)))
 			})
 
 			It("should create a selector that matches pod labels", func() {
@@ -169,7 +167,7 @@ var _ = Describe("Cloudflared Controller", func() {
 				probe := container.LivenessProbe
 				Expect(probe.HTTPGet).To(Equal(&corev1.HTTPGetAction{
 					Path:   "/ready",
-					Port:   intstr.FromInt(2000),
+					Port:   intstr.FromInt32(2000),
 					Scheme: "HTTP",
 				}))
 				Expect(probe.FailureThreshold).To(Equal(int32(1)))
@@ -218,7 +216,7 @@ var _ = Describe("Cloudflared Controller", func() {
 				It("should adopt the owned DaemonSet and record the Kind", func() {
 					reconcileOnce()
 
-					Expect(observed().Status.Kind).To(Equal(ptr.To(cfv1alpha1.DaemonSetCloudflaredKind)))
+					Expect(observed().Status.Kind).To(Equal(new(cfv1alpha1.DaemonSetCloudflaredKind)))
 				})
 
 				It("should refuse a DaemonSet it does not own", func() {
@@ -245,7 +243,7 @@ var _ = Describe("Cloudflared Controller", func() {
 
 			BeforeEach(func() {
 				cloudflared.Spec.Template = &corev1.PodTemplateSpec{
-					ObjectMeta: metav1.ObjectMeta{Labels: expectedLabels},
+					Labels: expectedLabels,
 					Spec: corev1.PodSpec{
 						Containers: []corev1.Container{{
 							Name:  expectedContainer,
@@ -329,10 +327,8 @@ var _ = Describe("Cloudflared Controller", func() {
 				BeforeEach(func() {
 					cloudflared.Spec.Template.Spec.Volumes = []corev1.Volume{{
 						Name: "ca",
-						VolumeSource: corev1.VolumeSource{
-							ConfigMap: &corev1.ConfigMapVolumeSource{
-								LocalObjectReference: corev1.LocalObjectReference{Name: "kube-root-ca.crt"},
-							},
+						ConfigMap: &corev1.ConfigMapVolumeSource{
+							Name: "kube-root-ca.crt",
 						},
 					}}
 					cloudflared.Spec.Template.Spec.Containers = []corev1.Container{{
@@ -359,14 +355,14 @@ var _ = Describe("Cloudflared Controller", func() {
 					cloudflared.Spec.Config = &cfv1alpha1.CloudflaredConfig{
 						ValueFrom: &cfv1alpha1.CloudflaredConfigReference{
 							SecretKeyRef: &corev1.SecretKeySelector{
-								LocalObjectReference: corev1.LocalObjectReference{Name: "cloudflared-config"},
-								Key:                  "config.yml",
+								Name: "cloudflared-config",
+								Key:  "config.yml",
 							},
 						},
 					}
 					cloudflared.Spec.Template.Spec.Volumes = []corev1.Volume{{
-						Name:         "user-config",
-						VolumeSource: corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{}},
+						Name:     "user-config",
+						EmptyDir: &corev1.EmptyDirVolumeSource{},
 					}}
 					cloudflared.Spec.Template.Spec.Containers = []corev1.Container{{
 						Name: cloudflaredContainerName,
@@ -389,10 +385,8 @@ var _ = Describe("Cloudflared Controller", func() {
 		Context("and inline config is provided", func() {
 			BeforeEach(func() {
 				cloudflared.Spec.Config = &cfv1alpha1.CloudflaredConfig{
-					CloudflaredConfigInline: cfv1alpha1.CloudflaredConfigInline{
-						TunnelId:  ptr.To(tunnelId),
-						AccountId: ptr.To(accountId),
-					},
+					TunnelId:  new(tunnelId),
+					AccountId: new(accountId),
 				}
 				Expect(k8sClient.Create(ctx, cloudflared)).To(Succeed())
 
@@ -400,7 +394,7 @@ var _ = Describe("Cloudflared Controller", func() {
 					GetTunnelToken(gomock.Eq(ctx), gomock.Eq(tunnelId), gomock.Eq(zero_trust.TunnelCloudflaredTokenGetParams{
 						AccountID: cloudflare.F(accountId),
 					})).
-					Return(ptr.To(token), nil)
+					Return(new(token), nil)
 
 				reconcileOnce()
 			})
@@ -414,7 +408,7 @@ var _ = Describe("Cloudflared Controller", func() {
 			})
 
 			It("should update the resource status", func() {
-				Expect(observed().Status.TunnelId).To(Equal(ptr.To(tunnelId)))
+				Expect(observed().Status.TunnelId).To(Equal(new(tunnelId)))
 			})
 		})
 
@@ -431,7 +425,7 @@ var _ = Describe("Cloudflared Controller", func() {
 
 				tunnel.Status = cfv1alpha1.CloudflareTunnelStatus{
 					AccountTag: accountId,
-					Id:         ptr.To(tunnelId),
+					Id:         new(tunnelId),
 				}
 				Expect(k8sClient.Status().Update(ctx, tunnel)).To(Succeed())
 
@@ -446,7 +440,7 @@ var _ = Describe("Cloudflared Controller", func() {
 					GetTunnelToken(gomock.Eq(ctx), gomock.Eq(tunnelId), gomock.Eq(zero_trust.TunnelCloudflaredTokenGetParams{
 						AccountID: cloudflare.F(accountId),
 					})).
-					Return(ptr.To(token), nil)
+					Return(new(token), nil)
 
 				reconcileOnce()
 			})
@@ -460,7 +454,7 @@ var _ = Describe("Cloudflared Controller", func() {
 			})
 
 			It("should update the resource status", func() {
-				Expect(observed().Status.TunnelId).To(Equal(ptr.To(tunnelId)))
+				Expect(observed().Status.TunnelId).To(Equal(new(tunnelId)))
 			})
 		})
 
@@ -482,7 +476,7 @@ var _ = Describe("Cloudflared Controller", func() {
 			It("should create a Deployment and record it in the status", func() {
 				container := containerNamed(deployment().Spec.Template, cloudflaredContainerName)
 				Expect(container.Image).To(Equal("docker.io/cloudflare/cloudflared:latest"))
-				Expect(observed().Status.Kind).To(Equal(ptr.To(cfv1alpha1.DeploymentCloudflaredKind)))
+				Expect(observed().Status.Kind).To(Equal(new(cfv1alpha1.DeploymentCloudflaredKind)))
 			})
 
 			// https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/deployment-guides/kubernetes/#routing-with-cloudflare-tunnel
@@ -549,7 +543,7 @@ var _ = Describe("Cloudflared Controller", func() {
 				GetTunnelToken(gomock.Any(), gomock.Eq(tunnelId), gomock.Eq(zero_trust.TunnelCloudflaredTokenGetParams{
 					AccountID: cloudflare.F(accountId),
 				})).
-				Return(ptr.To(token), nil).
+				Return(new(token), nil).
 				AnyTimes()
 
 			By("Starting a manager running the Cloudflared controller")
@@ -575,10 +569,8 @@ var _ = Describe("Cloudflared Controller", func() {
 
 			By("Creating a CloudflareTunnel without an observed id")
 			tunnel = &cfv1alpha1.CloudflareTunnel{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      resourceName,
-					Namespace: testNamespace,
-				},
+				Name:      resourceName,
+				Namespace: testNamespace,
 				Spec: cfv1alpha1.CloudflareTunnelSpec{
 					ConfigSource: cfv1alpha1.CloudflareCloudflareTunnelConfigSource,
 				},
@@ -587,10 +579,8 @@ var _ = Describe("Cloudflared Controller", func() {
 
 			By("Creating a Cloudflared referencing it")
 			Expect(k8sClient.Create(ctx, &cfv1alpha1.Cloudflared{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      resourceName,
-					Namespace: testNamespace,
-				},
+				Name:      resourceName,
+				Namespace: testNamespace,
 				Spec: cfv1alpha1.CloudflaredSpec{
 					Config: &cfv1alpha1.CloudflaredConfig{
 						TunnelRef: &cfv1alpha1.CloudflaredTunnelReference{
@@ -622,7 +612,7 @@ var _ = Describe("Cloudflared Controller", func() {
 			Expect(k8sClient.Get(ctx, key, tunnel)).To(Succeed())
 			tunnel.Status = cfv1alpha1.CloudflareTunnelStatus{
 				AccountTag: accountId,
-				Id:         ptr.To(tunnelId),
+				Id:         new(tunnelId),
 			}
 			Expect(k8sClient.Status().Update(ctx, tunnel)).To(Succeed())
 

@@ -11,7 +11,6 @@ import (
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/meta"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/fields"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
@@ -270,7 +269,7 @@ func (a *Access) notify(ns string) {
 // placeholder: Gateways are rebuilt whole, so which Secret changed does not
 // matter, only that one did.
 func (a *Access) notifyLocked(ns string) {
-	obj := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns}}
+	obj := &corev1.Secret{Namespace: ns}
 	for _, s := range a.subscribers {
 		if s.ctx.Err() != nil {
 			continue

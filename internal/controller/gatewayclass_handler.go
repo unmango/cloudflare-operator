@@ -23,7 +23,7 @@ func gatewayClassHandler() handler.EventHandler {
 		}
 
 		return []reconcile.Request{{
-			NamespacedName: client.ObjectKey{Name: string(gw.Spec.GatewayClassName)},
+			Name: string(gw.Spec.GatewayClassName),
 		}}
 	})
 }
@@ -67,7 +67,7 @@ func gatewayClassesForConfig(reader client.Reader) handler.MapFunc {
 			}
 
 			requests = append(requests, reconcile.Request{
-				NamespacedName: client.ObjectKey{Name: class.Name},
+				Name: class.Name,
 			})
 		}
 

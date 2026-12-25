@@ -27,7 +27,6 @@ import (
 	"github.com/unmango/cloudflare-operator/internal/ingress/annotation"
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
-	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 var _ = Describe("Ingress Controller", func() {
@@ -47,13 +46,11 @@ var _ = Describe("Ingress Controller", func() {
 			Name:      "resource-name",
 		}
 		ingress = &networkingv1.Ingress{
-			ObjectMeta: v1.ObjectMeta{
-				Name:      typeNamespacedName.Name,
-				Namespace: typeNamespacedName.Namespace,
-				Annotations: map[string]string{
-					annotation.Definitions.ConfigSource.String(): "cloudflare",
-					annotation.Definitions.AccountId.String():    testAccountId,
-				},
+			Name:      typeNamespacedName.Name,
+			Namespace: typeNamespacedName.Namespace,
+			Annotations: map[string]string{
+				annotation.Definitions.ConfigSource.String(): "cloudflare",
+				annotation.Definitions.AccountId.String():    testAccountId,
 			},
 			Spec: networkingv1.IngressSpec{
 				IngressClassName: new("cloudflare"),
@@ -102,8 +99,8 @@ var _ = Describe("Ingress Controller", func() {
 				Expect(tunnel.Spec.TunnelSecret.ValueFrom).NotTo(BeNil())
 				Expect(tunnel.Spec.TunnelSecret.ValueFrom.SecretKeyRef).To(Equal(
 					&corev1.SecretKeySelector{
-						LocalObjectReference: corev1.LocalObjectReference{Name: "tunnel"},
-						Key:                  testSecretKey,
+						Name: "tunnel",
+						Key:  testSecretKey,
 					},
 				))
 			})

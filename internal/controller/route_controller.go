@@ -211,7 +211,7 @@ func (r *RouteReconciler[T]) allRoutes(ctx context.Context, reader client.Reader
 			continue
 		}
 		requests = append(requests, reconcile.Request{
-			NamespacedName: types.NamespacedName{Namespace: routes[i].Namespace, Name: routes[i].Name},
+			Namespace: routes[i].Namespace, Name: routes[i].Name,
 		})
 	}
 

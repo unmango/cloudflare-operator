@@ -6,7 +6,6 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
@@ -60,11 +59,11 @@ var _ = Describe("Gateway Secret access", func() {
 	}
 
 	BeforeEach(func() {
-		ns := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: certsNS}}
+		ns := &corev1.Namespace{Name: certsNS}
 		Expect(client.IgnoreAlreadyExists(k8sClient.Create(ctx, ns))).To(Succeed())
 
 		role = &rbacv1.ClusterRole{
-			ObjectMeta: metav1.ObjectMeta{Name: roleName},
+			Name: roleName,
 			Rules: []rbacv1.PolicyRule{{
 				APIGroups: []string{""},
 				Resources: []string{"secrets"},
@@ -74,13 +73,13 @@ var _ = Describe("Gateway Secret access", func() {
 		Expect(k8sClient.Create(ctx, role)).To(Succeed())
 
 		class = &gatewayv1.GatewayClass{
-			ObjectMeta: metav1.ObjectMeta{Name: className},
-			Spec:       gatewayv1.GatewayClassSpec{ControllerName: gateway.ControllerName},
+			Name: className,
+			Spec: gatewayv1.GatewayClassSpec{ControllerName: gateway.ControllerName},
 		}
 		Expect(k8sClient.Create(ctx, class)).To(Succeed())
 
 		gw = &gatewayv1.Gateway{
-			ObjectMeta: metav1.ObjectMeta{Name: gwName, Namespace: testNamespace},
+			Name: gwName, Namespace: testNamespace,
 			Spec: gatewayv1.GatewaySpec{
 				GatewayClassName: className,
 				Listeners: []gatewayv1.Listener{{
@@ -95,7 +94,7 @@ var _ = Describe("Gateway Secret access", func() {
 		}
 
 		grant = &gatewayv1beta1.ReferenceGrant{
-			ObjectMeta: metav1.ObjectMeta{Name: "gateway-certs", Namespace: certsNS},
+			Name: "gateway-certs", Namespace: certsNS,
 			Spec: gatewayv1beta1.ReferenceGrantSpec{
 				From: []gatewayv1beta1.ReferenceGrantFrom{{
 					Group:     gatewayv1.GroupName,
@@ -162,8 +161,8 @@ var _ = Describe("Gateway Secret access", func() {
 
 	It("should take over a binding of the same name it did not label", func() {
 		Expect(k8sClient.Create(ctx, &rbacv1.RoleBinding{
-			ObjectMeta: metav1.ObjectMeta{Name: roleName, Namespace: testNamespace},
-			RoleRef:    rbacv1.RoleRef{APIGroup: rbacv1.GroupName, Kind: "ClusterRole", Name: "view"},
+			Name: roleName, Namespace: testNamespace,
+			RoleRef: rbacv1.RoleRef{APIGroup: rbacv1.GroupName, Kind: "ClusterRole", Name: "view"},
 		})).To(Succeed())
 		Expect(k8sClient.Create(ctx, gw)).To(Succeed())
 		reconcileOnce()

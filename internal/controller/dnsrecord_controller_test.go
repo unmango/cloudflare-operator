@@ -32,12 +32,10 @@ import (
 	"go.uber.org/mock/gomock"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	cfv1alpha1 "github.com/unmango/cloudflare-operator/api/v1alpha1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 var _ = Describe("DnsRecord Controller", func() {
@@ -109,10 +107,8 @@ var _ = Describe("DnsRecord Controller", func() {
 			}
 
 			dnsrecord = &cfv1alpha1.DnsRecord{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      resourceName,
-					Namespace: testNamespace,
-				},
+				Name:      resourceName,
+				Namespace: testNamespace,
 				Spec: cfv1alpha1.DnsRecordSpec{
 					ZoneId: zoneId,
 					Record: cfv1alpha1.Record{
@@ -174,7 +170,7 @@ var _ = Describe("DnsRecord Controller", func() {
 
 			It("should record the created record in the status", func() {
 				status := observed().Status
-				Expect(status.Id).To(Equal(ptr.To(recordId)))
+				Expect(status.Id).To(Equal(new(recordId)))
 				Expect(status.Comment).To(Equal(new("test-comment")))
 				Expect(status.Content).To(Equal(new("test-content")))
 				Expect(status.Name).To(Equal(new("test-a-record")))
@@ -201,7 +197,7 @@ var _ = Describe("DnsRecord Controller", func() {
 
 				reconcileOnce()
 
-				Expect(observed().Status.Id).To(Equal(ptr.To(recordId)))
+				Expect(observed().Status.Id).To(Equal(new(recordId)))
 			})
 
 			It("should refuse to choose between several", func() {
@@ -248,7 +244,7 @@ var _ = Describe("DnsRecord Controller", func() {
 				Expect(k8sClient.Create(ctx, dnsrecord)).To(Succeed())
 				Expect(controllerutil.AddFinalizer(dnsrecord, dnsRecordFinalizer)).To(BeTrue())
 				Expect(k8sClient.Update(ctx, dnsrecord)).To(Succeed())
-				dnsrecord.Status.Id = ptr.To(recordId)
+				dnsrecord.Status.Id = new(recordId)
 				Expect(k8sClient.Status().Update(ctx, dnsrecord)).To(Succeed())
 
 				cfmock.EXPECT().
@@ -274,13 +270,13 @@ var _ = Describe("DnsRecord Controller", func() {
 				adopter := dnsrecord.DeepCopy()
 				adopter.Name = adopterKey.Name
 				Expect(k8sClient.Create(ctx, adopter)).To(Succeed())
-				adopter.Status.Id = ptr.To(recordId)
+				adopter.Status.Id = new(recordId)
 				Expect(k8sClient.Status().Update(ctx, adopter)).To(Succeed())
 
 				Expect(k8sClient.Create(ctx, dnsrecord)).To(Succeed())
 				Expect(controllerutil.AddFinalizer(dnsrecord, dnsRecordFinalizer)).To(BeTrue())
 				Expect(k8sClient.Update(ctx, dnsrecord)).To(Succeed())
-				dnsrecord.Status.Id = ptr.To(recordId)
+				dnsrecord.Status.Id = new(recordId)
 				Expect(k8sClient.Status().Update(ctx, dnsrecord)).To(Succeed())
 
 				// DeleteDnsRecord is deliberately not expected.
@@ -298,7 +294,7 @@ var _ = Describe("DnsRecord Controller", func() {
 		Context("and the status already holds a record id", func() {
 			BeforeEach(func() {
 				Expect(k8sClient.Create(ctx, dnsrecord)).To(Succeed())
-				dnsrecord.Status.Id = ptr.To(recordId)
+				dnsrecord.Status.Id = new(recordId)
 				Expect(k8sClient.Status().Update(ctx, dnsrecord)).To(Succeed())
 			})
 
@@ -313,7 +309,7 @@ var _ = Describe("DnsRecord Controller", func() {
 
 				reconcileOnce()
 
-				Expect(observed().Status.Id).To(Equal(ptr.To(recordId)))
+				Expect(observed().Status.Id).To(Equal(new(recordId)))
 			})
 
 			It("should recreate the record when it was deleted upstream", func() {
@@ -337,7 +333,7 @@ var _ = Describe("DnsRecord Controller", func() {
 					Return(recordResponse(), nil)
 
 				reconcileOnce()
-				Expect(observed().Status.Id).To(Equal(ptr.To(recordId)))
+				Expect(observed().Status.Id).To(Equal(new(recordId)))
 			})
 
 			It("should fail the reconcile when the read fails", func() {
@@ -377,7 +373,7 @@ var _ = Describe("DnsRecord Controller", func() {
 			createTunnel := func(id *string) {
 				GinkgoHelper()
 				tunnel := &cfv1alpha1.CloudflareTunnel{
-					ObjectMeta: metav1.ObjectMeta{Name: tunnelName, Namespace: testNamespace},
+					Name: tunnelName, Namespace: testNamespace,
 					Spec: cfv1alpha1.CloudflareTunnelSpec{
 						AccountId:    testAccountId,
 						ConfigSource: cfv1alpha1.CloudflareCloudflareTunnelConfigSource,
@@ -432,7 +428,7 @@ var _ = Describe("DnsRecord Controller", func() {
 			})
 
 			It("should point the record at the tunnel once it has an id", func() {
-				createTunnel(ptr.To(tunnelId))
+				createTunnel(new(tunnelId))
 				Expect(k8sClient.Create(ctx, dnsrecord)).To(Succeed())
 
 				cfmock.EXPECT().
@@ -464,7 +460,7 @@ var _ = Describe("DnsRecord Controller", func() {
 
 				reconcileOnce()
 
-				Expect(observed().Status.Content).To(Equal(ptr.To(tunnelId + ".cfargotunnel.com")))
+				Expect(observed().Status.Content).To(Equal(new(tunnelId + ".cfargotunnel.com")))
 			})
 
 			It("should be enqueued by the tunnel it names", func() {

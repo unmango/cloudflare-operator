@@ -180,10 +180,8 @@ func (r *CloudflareTunnelReconciler) Reconcile(ctx context.Context, req ctrl.Req
 		var count int
 		for _, c := range cloudflareds.Items {
 			c.Spec.Config = &cfv1alpha1.CloudflaredConfig{
-				CloudflaredConfigInline: cfv1alpha1.CloudflaredConfigInline{
-					TunnelId:  &tunnelId,
-					AccountId: &tunnel.Status.AccountTag,
-				},
+				TunnelId:  &tunnelId,
+				AccountId: &tunnel.Status.AccountTag,
 			}
 
 			log.V(2).Info("Applying tunnel id to Cloudflared", "name", c.Name, "id", tunnelId)
@@ -214,19 +212,15 @@ func (r *CloudflareTunnelReconciler) Reconcile(ctx context.Context, req ctrl.Req
 			}
 
 			cloudflared := &cfv1alpha1.Cloudflared{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      tunnel.Name,
-					Namespace: tunnel.Namespace,
-					Labels:    cf.Template.Labels,
-				},
-				Spec: cf.Template.Spec,
+				Name:      tunnel.Name,
+				Namespace: tunnel.Namespace,
+				Labels:    cf.Template.Labels,
+				Spec:      cf.Template.Spec,
 			}
 
 			cloudflared.Spec.Config = &cfv1alpha1.CloudflaredConfig{
-				CloudflaredConfigInline: cfv1alpha1.CloudflaredConfigInline{
-					TunnelId:  &tunnelId,
-					AccountId: &tunnel.Status.AccountTag,
-				},
+				TunnelId:  &tunnelId,
+				AccountId: &tunnel.Status.AccountTag,
 			}
 
 			if err := controllerutil.SetControllerReference(tunnel, cloudflared, r.Scheme); err != nil {

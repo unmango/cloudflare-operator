@@ -6,7 +6,6 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/validation"
 	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
 
@@ -15,7 +14,7 @@ import (
 
 var _ = Describe("Envoy naming", func() {
 	named := func(name string) *gatewayv1.Gateway {
-		return &gatewayv1.Gateway{ObjectMeta: metav1.ObjectMeta{Name: name, UID: "1234"}}
+		return &gatewayv1.Gateway{Name: name, UID: "1234"}
 	}
 
 	It("should name the proxy after the Gateway", func() {

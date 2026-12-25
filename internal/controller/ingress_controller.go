@@ -31,7 +31,6 @@ import (
 	cfingress "github.com/unmango/cloudflare-operator/internal/ingress"
 	"github.com/unmango/cloudflare-operator/internal/ingress/annotation"
 	networkingv1 "k8s.io/api/networking/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 const (
@@ -77,10 +76,8 @@ func (r *IngressReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 
 func (r *IngressReconciler) createTunnel(ctx context.Context, ingress *networkingv1.Ingress) (ctrl.Result, error) {
 	tunnel := &cfv1alpha1.CloudflareTunnel{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      ingress.Name,
-			Namespace: ingress.Namespace,
-		},
+		Name:      ingress.Name,
+		Namespace: ingress.Namespace,
 	}
 	if err := controllerutil.SetControllerReference(ingress, tunnel, r.Scheme); err != nil {
 		return ctrl.Result{}, err

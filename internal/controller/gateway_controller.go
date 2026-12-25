@@ -170,7 +170,7 @@ func (r *GatewayReconciler) provisionEnvoy(ctx context.Context, gw *gatewayv1.Ga
 
 	name := gateway.EnvoyObjectName(gw)
 
-	deploy := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: gw.Namespace}}
+	deploy := &appsv1.Deployment{Name: name, Namespace: gw.Namespace}
 	if err := r.ensureControlled(ctx, gw, deploy, func() {
 		mutateEnvoyDeployment(deploy, gw, settings, bootstrap)
 	}); errors.Is(err, errNotControlled) {
@@ -181,7 +181,7 @@ func (r *GatewayReconciler) provisionEnvoy(ctx context.Context, gw *gatewayv1.Ga
 		return err
 	}
 
-	svc := &corev1.Service{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: gw.Namespace}}
+	svc := &corev1.Service{Name: name, Namespace: gw.Namespace}
 	if err := r.ensureControlled(ctx, gw, svc, func() {
 		mutateEnvoyService(svc, gw, settings, envoyServicePorts(status.listeners))
 	}); errors.Is(err, errNotControlled) {
@@ -246,7 +246,7 @@ func (r *GatewayReconciler) provisionTunnel(ctx context.Context, gw *gatewayv1.G
 	}
 
 	template := config.Spec.Template
-	tunnel := &cfv1alpha1.CloudflareTunnel{ObjectMeta: metav1.ObjectMeta{Name: gw.Name, Namespace: gw.Namespace}}
+	tunnel := &cfv1alpha1.CloudflareTunnel{Name: gw.Name, Namespace: gw.Namespace}
 	err = r.ensureControlled(ctx, gw, tunnel, func() {
 		tunnel.Labels = mergeOwned(tunnel.Labels, template.ObjectMeta.Labels)
 		tunnel.Annotations = mergeOwned(tunnel.Annotations, template.ObjectMeta.Annotations)

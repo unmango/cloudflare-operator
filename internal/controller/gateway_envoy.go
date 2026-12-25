@@ -133,11 +133,9 @@ func mutateEnvoyDeployment(deploy *appsv1.Deployment, gw *gatewayv1.Gateway, set
 				Protocol:      corev1.ProtocolTCP,
 			}},
 			ReadinessProbe: &corev1.Probe{
-				ProbeHandler: corev1.ProbeHandler{
-					HTTPGet: &corev1.HTTPGetAction{
-						Path: "/ready",
-						Port: intstr.FromInt32(gateway.EnvoyReadinessPort),
-					},
+				HTTPGet: &corev1.HTTPGetAction{
+					Path: "/ready",
+					Port: intstr.FromInt32(gateway.EnvoyReadinessPort),
 				},
 				PeriodSeconds:    5,
 				FailureThreshold: 3,
