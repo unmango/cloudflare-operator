@@ -13,7 +13,7 @@ import (
 // CloudflareGatewayConfig names another. Its minor version tracks the
 // go-control-plane envoy module in go.mod, which defines the xDS API the
 // operator speaks.
-const DefaultEnvoyImage = "docker.io/envoyproxy/envoy:distroless-v1.39.3"
+const DefaultEnvoyImage = "docker.io/envoyproxy/envoy:distroless-v1.40.2"
 
 // Labels the operator puts on everything it provisions for a Gateway. The
 // selector uses the Gateway's UID rather than its name: a UID always fits a
