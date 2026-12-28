@@ -8,8 +8,8 @@ require (
 	github.com/envoyproxy/go-control-plane v0.15.0
 	github.com/envoyproxy/go-control-plane/envoy v1.40.1-0.20261014170222-9c4befd3c419
 	github.com/go-logr/logr v1.4.4
-	github.com/onsi/ginkgo/v2 v2.40.0
-	github.com/onsi/gomega v1.47.2
+	github.com/onsi/ginkgo/v2 v2.40.2
+	github.com/onsi/gomega v1.47.4
 	go.uber.org/mock v0.6.0
 	golang.org/x/exp v0.0.0-20261221221335-b60be12c2001
 	google.golang.org/grpc v1.86.0
