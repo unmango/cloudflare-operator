@@ -7,6 +7,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/types/known/anypb"
 	"google.golang.org/protobuf/types/known/durationpb"
+	"google.golang.org/protobuf/types/known/wrapperspb"
 
 	bootstrapv3 "github.com/envoyproxy/go-control-plane/envoy/config/bootstrap/v3"
 	clusterv3 "github.com/envoyproxy/go-control-plane/envoy/config/cluster/v3"
@@ -31,6 +32,21 @@ const (
 	readinessName    = "readiness"
 )
 
+// Envoy probes its connection to the xDS server, because a replica that goes
+// away without a FIN or RST otherwise leaves it holding a dead stream and stale
+// configuration forever. The HTTP/2 ping catches that even where TCP keepalive
+// probes are filtered or answered on the way. Its interval must not be shorter
+// than the server's keepaliveMinTime, or the server answers GOAWAY
+// too_many_pings.
+const (
+	xdsPingInterval = 2 * keepaliveMinTime
+	xdsPingTimeout  = 10 * time.Second
+
+	xdsTCPKeepaliveSeconds = 30
+	xdsTCPProbeSeconds     = 10
+	xdsTCPProbes           = 3
+)
+
 // Bootstrap is the Envoy bootstrap for the proxy with the given node id, as
 // JSON for Envoy's --config-yaml flag. It points Envoy at the xDS server for
 // everything else, so it changes only when the server moves.
@@ -39,7 +55,12 @@ func Bootstrap(nodeID, xdsHost string, xdsPort uint32) (string, error) {
 		UpstreamProtocolOptions: &httpv3.HttpProtocolOptions_ExplicitHttpConfig_{
 			ExplicitHttpConfig: &httpv3.HttpProtocolOptions_ExplicitHttpConfig{
 				ProtocolConfig: &httpv3.HttpProtocolOptions_ExplicitHttpConfig_Http2ProtocolOptions{
-					Http2ProtocolOptions: &corev3.Http2ProtocolOptions{},
+					Http2ProtocolOptions: &corev3.Http2ProtocolOptions{
+						ConnectionKeepalive: &corev3.KeepaliveSettings{
+							Interval: durationpb.New(xdsPingInterval),
+							Timeout:  durationpb.New(xdsPingTimeout),
+						},
+					},
 				},
 			},
 		},
@@ -85,6 +106,13 @@ func Bootstrap(nodeID, xdsHost string, xdsPort uint32) (string, error) {
 					ConnectTimeout:       durationpb.New(5 * time.Second),
 					ClusterDiscoveryType: &clusterv3.Cluster_Type{Type: clusterv3.Cluster_STRICT_DNS},
 					LoadAssignment:       loadAssignment(xdsClusterName, xdsHost, xdsPort),
+					UpstreamConnectionOptions: &clusterv3.UpstreamConnectionOptions{
+						TcpKeepalive: &corev3.TcpKeepalive{
+							KeepaliveTime:     wrapperspb.UInt32(xdsTCPKeepaliveSeconds),
+							KeepaliveInterval: wrapperspb.UInt32(xdsTCPProbeSeconds),
+							KeepaliveProbes:   wrapperspb.UInt32(xdsTCPProbes),
+						},
+					},
 					TypedExtensionProtocolOptions: map[string]*anypb.Any{
 						"envoy.extensions.upstreams.http.v3.HttpProtocolOptions": http2,
 					},

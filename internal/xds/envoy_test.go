@@ -17,6 +17,8 @@ import (
 	"os"
 	"os/exec"
 	"strconv"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -49,6 +51,7 @@ var _ = Describe("Envoy", Ordered, func() {
 	var (
 		cache    = xds.NewCache(logr.Discard())
 		listener gatewayv1.PortNumber
+		proxy    *blackhole
 	)
 
 	BeforeAll(func() {
@@ -67,11 +70,13 @@ var _ = Describe("Envoy", Ordered, func() {
 			Expect(server.Start(ctx)).To(Succeed())
 		}()
 
+		proxy = newBlackhole(fmt.Sprintf("127.0.0.1:%d", xdsPort))
+
 		listener = gatewayv1.PortNumber(freePort())
 		snapshot := snapshotOf(testGateway(httpListener("http", listener, "")), nil)
 		Expect(cache.SetSnapshot(ctx, node, snapshot)).To(Succeed())
 
-		bootstrap, err := xds.Bootstrap(node, "127.0.0.1", uint32(xdsPort))
+		bootstrap, err := xds.Bootstrap(node, "127.0.0.1", uint32(proxy.port()))
 		Expect(err).NotTo(HaveOccurred())
 
 		cmd := exec.CommandContext(ctx, bin,
@@ -315,7 +320,109 @@ var _ = Describe("Envoy", Ordered, func() {
 			return seen
 		}, 30*time.Second, 50*time.Millisecond).Should(And(HaveKey("one:ping"), HaveKey("two:ping")))
 	})
+
+	It("should reconnect when its xDS stream goes silent without closing", func() {
+		// Envoy has held one stream since it started.
+		Expect(proxy.accepted.Load()).To(Equal(int32(1)))
+
+		// The stream stays open but carries nothing, like a manager whose node
+		// went away, so only a new connection can deliver this snapshot.
+		proxy.stall()
+		port := gatewayv1.PortNumber(freePort())
+		snapshot := snapshotOf(testGateway(
+			httpListener("http", listener, ""),
+			httpListener("after", port, ""),
+		), nil)
+		Expect(cache.SetSnapshot(context.Background(), node, snapshot)).To(Succeed())
+
+		Eventually(func() (int, error) {
+			res, err := http.Get(fmt.Sprintf("http://127.0.0.1:%d/", port))
+			if err != nil {
+				return 0, err
+			}
+			_ = res.Body.Close()
+
+			return res.StatusCode, nil
+		}, xds.XDSPingWindow+15*time.Second, time.Second).Should(Equal(http.StatusNotFound))
+		Expect(proxy.accepted.Load()).To(BeNumerically(">=", 2))
+	})
 })
+
+// blackhole forwards TCP connections to a target until stall is called. The
+// connections it holds then swallow everything in both directions and stay
+// open, like a peer that vanished without a FIN or RST; ones accepted later
+// forward as before.
+type blackhole struct {
+	lis      net.Listener
+	accepted atomic.Int32
+
+	mu    sync.Mutex
+	conns []*atomic.Bool
+}
+
+func newBlackhole(target string) *blackhole {
+	GinkgoHelper()
+	lis, err := net.Listen("tcp", "127.0.0.1:0")
+	Expect(err).NotTo(HaveOccurred())
+	DeferCleanup(lis.Close)
+
+	b := &blackhole{lis: lis}
+	go func() {
+		for {
+			conn, err := lis.Accept()
+			if err != nil {
+				return
+			}
+			b.accepted.Add(1)
+			upstream, err := net.Dial("tcp", target)
+			if err != nil {
+				_ = conn.Close()
+				continue
+			}
+
+			stalled := &atomic.Bool{}
+			b.mu.Lock()
+			b.conns = append(b.conns, stalled)
+			b.mu.Unlock()
+			go pipe(conn, upstream, stalled)
+			go pipe(upstream, conn, stalled)
+		}
+	}()
+
+	return b
+}
+
+func (b *blackhole) port() int {
+	return b.lis.Addr().(*net.TCPAddr).Port
+}
+
+func (b *blackhole) stall() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	for _, stalled := range b.conns {
+		stalled.Store(true)
+	}
+}
+
+// pipe copies src to dst until src closes, dropping what it reads once stalled,
+// and closes both only if it was not, so a stalled peer never sees a close.
+func pipe(src, dst net.Conn, stalled *atomic.Bool) {
+	buf := make([]byte, 32*1024)
+	for {
+		n, err := src.Read(buf)
+		if err != nil {
+			if !stalled.Load() {
+				_ = src.Close()
+				_ = dst.Close()
+			}
+
+			return
+		}
+		if !stalled.Load() {
+			_, _ = dst.Write(buf[:n])
+		}
+	}
+}
 
 // roundTrip writes "ping" on a new connection and returns what comes back.
 func roundTrip(dial func() (net.Conn, error)) (string, error) {
