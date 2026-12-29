@@ -326,7 +326,9 @@ var _ = Describe("Envoy", Ordered, func() {
 		Expect(proxy.accepted.Load()).To(Equal(int32(1)))
 
 		// The stream stays open but carries nothing, like a manager whose node
-		// went away, so only a new connection can deliver this snapshot.
+		// went away, so only a new connection can deliver this snapshot. The
+		// proxy's own kernel still answers TCP keepalive probes, so this
+		// exercises the HTTP/2 ping alone.
 		proxy.stall()
 		port := gatewayv1.PortNumber(freePort())
 		snapshot := snapshotOf(testGateway(
@@ -356,8 +358,9 @@ type blackhole struct {
 	lis      net.Listener
 	accepted atomic.Int32
 
-	mu    sync.Mutex
-	conns []*atomic.Bool
+	mu      sync.Mutex
+	stalled []*atomic.Bool
+	conns   []net.Conn
 }
 
 func newBlackhole(target string) *blackhole {
@@ -367,22 +370,30 @@ func newBlackhole(target string) *blackhole {
 	DeferCleanup(lis.Close)
 
 	b := &blackhole{lis: lis}
+	DeferCleanup(func() {
+		b.mu.Lock()
+		defer b.mu.Unlock()
+		for _, conn := range b.conns {
+			_ = conn.Close()
+		}
+	})
 	go func() {
 		for {
 			conn, err := lis.Accept()
 			if err != nil {
 				return
 			}
-			b.accepted.Add(1)
 			upstream, err := net.Dial("tcp", target)
 			if err != nil {
 				_ = conn.Close()
 				continue
 			}
+			b.accepted.Add(1)
 
 			stalled := &atomic.Bool{}
 			b.mu.Lock()
-			b.conns = append(b.conns, stalled)
+			b.stalled = append(b.stalled, stalled)
+			b.conns = append(b.conns, conn, upstream)
 			b.mu.Unlock()
 			go pipe(conn, upstream, stalled)
 			go pipe(upstream, conn, stalled)
@@ -399,13 +410,13 @@ func (b *blackhole) port() int {
 func (b *blackhole) stall() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	for _, stalled := range b.conns {
+	for _, stalled := range b.stalled {
 		stalled.Store(true)
 	}
 }
 
-// pipe copies src to dst until src closes, dropping what it reads once stalled,
-// and closes both only if it was not, so a stalled peer never sees a close.
+// pipe copies src to dst until src closes, then closes both. Once stalled it
+// drops what it reads and closes nothing, so neither peer sees a close.
 func pipe(src, dst net.Conn, stalled *atomic.Bool) {
 	buf := make([]byte, 32*1024)
 	for {
