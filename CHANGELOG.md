@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/unmango/cloudflare-operator/compare/v0.10.0...v0.10.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **xds:** probe the xDS stream so Envoy reconnects to a live manager ([#311](https://github.com/unmango/cloudflare-operator/issues/311)) ([4d0ad42](https://github.com/unmango/cloudflare-operator/commit/4d0ad425f725b6f64c50f252354e980a457803fe))
+
 ## [0.10.0](https://github.com/unmango/cloudflare-operator/compare/v0.9.0...v0.10.0) (2026-12-25)
 
 
